@@ -33,7 +33,9 @@ class JobInfo(object):
     job_id = 0
     status = ""
 
-    def __init__(self, input_path, node_partition, started_at, our_path, job_id, display_name, status):
+    cwd_override = None
+
+    def __init__(self, input_path, node_partition, started_at, our_path, job_id, display_name, status, cwd_override = None):
         self.input_path = Path(input_path)
         self.node_partition = node_partition
         self.started_at = started_at if started_at is not None else 0
@@ -41,6 +43,7 @@ class JobInfo(object):
         self.job_id = job_id if job_id is not None else 0
         self.display_name = display_name
         self.status = status
+        self.cwd_override = cwd_override
 
 # Used to read the info from the .job files
 def get_value_of_key_from_string_list(key:str, string_list, can_be_absent = False) -> str | None:
@@ -69,6 +72,7 @@ def get_job_objects(relative_path:str) -> list[JobInfo]:
                 get_value_of_key_from_string_list("job_id", file_content, True),
                 get_value_of_key_from_string_list("display_name", file_content, True),
                 get_value_of_key_from_string_list("status", file_content, True),
+                get_value_of_key_from_string_list("cwd_override", file_content, True)
                 ))
     
     return jobjects
@@ -84,7 +88,7 @@ def get_node_config(config_path:str) -> list[str]:
 
     return node_assignments
 
-def submit_job(script_path:Path) -> int:
+def submit_job(script_path:Path, node_partition:str, cwd_override:str = None) -> int:
     parent_directory = script_path.parent
 
     saved_content = ""
@@ -92,22 +96,28 @@ def submit_job(script_path:Path) -> int:
     with open(script_path, "r") as script_file:
         saved_content = script_file.read()    
 
-    # Make a copy of the input file, add a line to update the script, send it and then delete it
-    # Note that this does get submitted with that name, so anything using the slurm name will have a '_' affixed 
+    # Make a copy of the input file with '_' added to it to submit, so we dont ever alter the original submission file
     script_path_temp = script_path.with_name(script_path.name + "_")
     with open(script_path_temp, "x") as script_file_temp:
         script_file_temp.write(saved_content)
         # Could probably just call the path at this point so we're not on bash aliasses
-        # 
         script_file_temp.write('\nbash -ic "squpdate ${SLURM_JOBID} -r"')
 
     failed = False
 
+    target_path = ""
+    # If we have a difference cwd, we need to pass along the relative position to sbatch
+    if cwd_override is not None:
+        target_path = os.path.relpath(script_path_temp, cwd_override)
+    else:
+        target_path = script_path_temp.name
+
     try:
         result = subprocess.run(["sbatch", 
+                                 f"--export=ALL,SMARTQUEUE_PARTITION={node_partition}",
                                 "--parsable",
-                                script_path_temp.name], 
-            cwd = parent_directory,
+                                target_path], 
+            cwd = parent_directory if cwd_override is None else cwd_override,
             capture_output = True,
             text = True,
             check = True,
@@ -118,6 +128,7 @@ def submit_job(script_path:Path) -> int:
         print(error)
         print(error.stderr)
         failed = True
+        # sys.exit(str(error) + str(error.stderr))
 
     # Delete the temporary file, we dont need it anymore
     Path.unlink(script_path_temp)
@@ -150,12 +161,15 @@ def write_job_file(folder_location:str, job:JobInfo, reset_time = True, write_fu
         if write_function is not None:
             write_function(new_file, job)
 
+        if job.cwd_override is not None:
+            new_file.write("cwd_override" + " " + job.cwd_override + "\n")
+
 # Submit a job from the queue, and move it to the running folder
 def submit_queued_job(job:JobInfo):
     Path.unlink(job.our_path)
 
     # We change from the queue id (Q9999) to the actual slurm job id here
-    job.job_id = submit_job(job.input_path)
+    job.job_id = submit_job(job.input_path, job.node_partition, job.cwd_override)
     
     job.status = "running"
 
@@ -355,7 +369,7 @@ def update_everything():
     check_queue_and_submit_jobs()
 
 # Add to our queue
-def add_to_external_queue(script_path:str, node_partition = "", display_name = None):
+def add_to_external_queue(script_path:str, node_partition = "", display_name = None, cwd = None):
     write_job_file(relative_queued_path, 
         JobInfo(
             input_path = script_path, 
@@ -366,7 +380,8 @@ def add_to_external_queue(script_path:str, node_partition = "", display_name = N
             job_id = 'Q' + str(random.randint(0, 99999)),
             # If no name is given, take the file name from the path
             display_name = display_name if display_name is not None else script_path.split("/")[-1],
-            status = "queued"
+            status = "queued",
+            cwd_override = cwd,
         ))
 
 # Check how many jobs are running, and find a job from the queue (if any) that is allowed to run
@@ -464,11 +479,11 @@ def run_command(command:str, arguments:list[str]):
 # Submit a job to the smart queue
 def sqbatch(arguments):
     if len(arguments) < 1 or arguments[0] == "-h":
-        print("Usage: sqbatch <script_path> [node_partition A/B/C/etc...] [display_name]")
+        print("Usage: sqbatch <script_path> [node_partition A/B/C/etc...] [display_name] [cwd]")
         return
     
     # script path, node partition, display name (optional)
-    add_to_external_queue(arguments[0], arguments[1] if len(arguments) > 1 else "NONE", arguments[2] if len(arguments) > 2 else None)
+    add_to_external_queue(arguments[0], arguments[1] if len(arguments) > 1 else "NONE", arguments[2] if len(arguments) > 2 else None, arguments[3] if len(arguments) > 3 else None)
 
     check_queue_and_submit_jobs()
 
