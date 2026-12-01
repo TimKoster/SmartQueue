@@ -1,4 +1,4 @@
-python3.11 -m venv smartqueue_queue/venv
+python3.11 -m venv smartqueue/venv
 source smartqueue/venv/bin/activate 
 pip install -r smartqueue/requirements.txt
 deactivate
