@@ -4,18 +4,20 @@ A smarter clientside queueing system for the [Slurm Workload Manager](https://sl
 
 1. Tracks the state and progress of all jobs, including finished jobs, so you never have to track them manually again.
 2. Allows for partitioning of jobs, giving complete control over the queue when dealing with limited SLURM runners.
-3. Automatically gathers relevant results using [TCMU](https://github.com/TheoChem-VU/TCMU). Only applies to [Amsterdam Modeling Suite](https://www.scm.com/amsterdam-modeling-suite/) jobs for now. 
+3. Automatically (and optionally) gathers relevant results using [TCMU](https://github.com/TheoChem-VU/TCMU). Only applies to [Amsterdam Modeling Suite](https://www.scm.com/amsterdam-modeling-suite/) jobs for now. 
 
 Partitions:
 
-- Controls which jobs are allowed to run. By default, every 'open slot' is set to ALL
-- You can change this with the 'sqconfig' command, for example: 'sq GEO GEO TSRC'. This will reserve two nodes for jobs with the partition 'GEO' and one with the partition 'TSRC'. The other 5 runners can pick any job from the queue, you do not need to specify 'ALL'. Note that 'GEO' jobs can also run in 'ALL' partitions if they 'GEO' runners are full and it happens to be next. If there are no 'GEO' or 'TSRC' jobs, those three runners will remain empty.
-- Partitions affixed with a '+' will allow in any job if there are no jobs available from that specific partition. Essentially lets you priotize certain jobs without holding back your queue
+- Controls which jobs are allowed to run. By default, every 'open slot' is set to ALL.
+- You can change this with the 'sqconfig' command, for example: 'sq A A B'. This will reserve two nodes for jobs with the partition 'A' and one with the partition 'B'. The other 5 runners can pick any job from the queue, you do not need to specify 'ALL'. Note that 'A' jobs can also run in 'ALL' partitions if they 'A' runners are full and it happens to be next. If there are no 'A' or 'B' jobs, those three runners will remain empty.
+- Partitions affixed with a '+' will allow in any job if there are no jobs available from that specific partition. Essentially lets you priotize certain jobs without holding back your queue.
+- Jobs with a partition affixed with '-' can only run in their exact partition slots. So a job with 'A-' can ONLY run in an 'A' slot, and nowhere else. 
 
 Viewing results:
 
 - Results are stored in the finished/ folder, in for example the corresponding .job .xyz files.
-- Results are also printed to smartqueue.xlsx. Colums and rows can be moved freely. This can be used to rapidly export results to, for example, a personal bookkeeping system. This also acts as a history of all your jobs
+- Results are read by TCMU. If this fails, it will just report the job as finished. 
+- Results are also printed to smartqueue.xlsx. Colums and rows can be moved freely. This can be used to rapidly export results to, for example, a personal bookkeeping system. This also acts as a history of all your jobs.
 
 sqbatch
 
