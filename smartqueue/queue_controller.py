@@ -105,8 +105,10 @@ def submit_job(script_path:Path, node_partition:str, cwd_override:str = None) ->
     script_path_temp = script_path.with_name(script_path.name + "_")
     with open(script_path_temp, "x") as script_file_temp:
         script_file_temp.write(saved_content)
+        # I have run into people changing the cwd, so while its wrong and tyou shouldnt do it, I'd rather make sure it works anyway
+        script_file_temp.write("\n cd ${SLURM_SUBMIT_DIR}")
         script_file_temp.write(''.join([f"\n ~/{python_executible} ", f"~/{python_script} ", "squpdate ${SLURM_JOBID} -r"]))
-
+        
     failed = False
 
     target_path = ""
