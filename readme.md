@@ -2,25 +2,26 @@
 
 A smarter queueing system for the [Slurm Workload Manager](https://slurm.schedmd.com/overview.html).
 
-1. Tracks the state and progress of all jobs, drastically improving efficiency and clarity.
+1. Tracks the state and progress of all jobs, including finished jobs, so you never have to track them manually again.
 2. Allows for partitioning of jobs, giving complete control over the queue when dealing with limited SLURM runners.
-3. Automatically gathers relevant results using [TCMU](https://github.com/TheoChem-VU/TCMU). Only applies to [Amsterdam Modeling Suite](https://www.scm.com/amsterdam-modeling-suite/) jobs.
+3. Automatically gathers relevant results using [TCMU](https://github.com/TheoChem-VU/TCMU). Only applies to [Amsterdam Modeling Suite](https://www.scm.com/amsterdam-modeling-suite/) jobs for now. 
 
 Partitions:
 
 - Controls which jobs are allowed to run. By default, every 'open slot' is set to ALL
 - You can change this with the 'sqconfig' command, for example: 'sq GEO GEO TSRC'. This will reserve two nodes for jobs with the partition 'GEO' and one with the partition 'TSRC'. The other 5 runners can pick any job from the queue, you do not need to specify 'ALL'. Note that 'GEO' jobs can also run in 'ALL' partitions if they 'GEO' runners are full and it happens to be next. If there are no 'GEO' or 'TSRC' jobs, those three runners will remain empty.
-- Using 'sq GEO-' will try to reserve 1 runner for 'GEO' partition jobs, but if there are none it will pull in any job.
+- Partitions affixed with a '+' will allow in any job if there are no jobs available from that specific partition. Essentially lets you priotize certain jobs without holding back your queue
 
 Viewing results:
 
 - Results are stored in the finished/ folder, in for example the corresponding .job .xyz files.
-- Results are also printed to smartqueue.xlsx. Colums and rows can be moved freely. This can be used to rapidly export results to, for example, a personal bookkeeping system.
+- Results are also printed to smartqueue.xlsx. Colums and rows can be moved freely. This can be used to rapidly export results to, for example, a personal bookkeeping system. This also acts as a history of all your jobs
 
 sqbatch
 
-- Usage: sqbatch <script_path> <node_partition A/B/C/etc...> [display_name]
-- Submit a slurm job at script_path with a specified node_partition and an optional display display_name
+- Usage: sqbatch <script_path> [node_partition A/B-/C/etc...] [display_name] [cwd]
+- Submit a slurm job at script_path with an optional node_partition and an optional display_name
+- Note that the cwd is automatically set to the folder that contains your run script, unlike regular sbatch. You can change this with the optional [cwd]
 
 sqcancel
 
@@ -29,11 +30,12 @@ sqcancel
 
 sqconfig
 
-- Usage: sqconfig <A/B-/ALL/...> [A/B/ALL/...] ...
+- Usage: sqconfig <A/B+/ALL/...> [A/B/ALL/...] ...
 - Updates the external queue runner config
 - The order in the sqconfig is also the order by which jobs are pulled from the queue
-- Adding a '-' after the partition ('A-') will grab an 'ALL' job if there are no jobs for the 'A' partition.
-- The amount of accepted partitions is dependent on the max_runners, which is defined in the queue_controller.py.
+- Adding a '+' after the partition ('A+') will grab any job if there are no jobs for the 'A' partition, allowing you to prioritize jobs without potentially holding back the queue
+- Jobs who have a '-' after their partition will ONLY run their exact partition (so a 'B-' job will only run on 'B' slots, not 'ALL' or 'A+')
+- The amount of accepted partitions is dependent on the max_runners, which is defined in the queue_controller.py
 
 sqclear
 
@@ -76,4 +78,4 @@ q
 Technical details:
 
 - A copy of the slurm input script is submitted (affixed with '_') with the instruction to call the queue_controller.py, which is how SmartQueue knows when to pull in new jobs. This means that cancelled jobs will not run this update, nor will jobs not submitted with sqbatch.
-- All jobs are stored in either the queue/, running/ or finished/ folder. Editing or deleting these is supported, with the exception of running jobs.
+- All jobs are stored in either the queue/, running/ or finished/ folder. Editing, adding or deleting these manually is supported, with the exception of deleting or adding running jobs
