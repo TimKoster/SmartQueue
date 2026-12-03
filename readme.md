@@ -1,6 +1,6 @@
 ## SmartQueue
 
-A smarter queueing system for the [Slurm Workload Manager](https://slurm.schedmd.com/overview.html).
+A smarter clientside queueing system for the [Slurm Workload Manager](https://slurm.schedmd.com/overview.html).
 
 1. Tracks the state and progress of all jobs, including finished jobs, so you never have to track them manually again.
 2. Allows for partitioning of jobs, giving complete control over the queue when dealing with limited SLURM runners.
