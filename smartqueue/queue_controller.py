@@ -13,6 +13,11 @@ relative_finished_path = "_finished"
 relative_running_path = "_running"
 relative_node_config_path = "smartqueue/runner_config"
 
+# Path to the python executible in the venv
+python_executible = "smartqueue/venv/bin/python3.11"
+# Path... to US!!! I really shouldn't hardcode these
+python_script = "smartqueue/queue_controller.py"
+
 relative_excel_path = "smartqueue.xlsx"
 
 # In the node config, if something is empty or marked ALL, it will accept any job (but only if that job wasnt let in on another node)
@@ -100,8 +105,7 @@ def submit_job(script_path:Path, node_partition:str, cwd_override:str = None) ->
     script_path_temp = script_path.with_name(script_path.name + "_")
     with open(script_path_temp, "x") as script_file_temp:
         script_file_temp.write(saved_content)
-        # Could probably just call the path at this point so we're not on bash aliasses
-        script_file_temp.write('\nbash -ic "squpdate ${SLURM_JOBID} -r"')
+        script_file_temp.write(''.join([f"\n ~/{python_executible} ", f"~/{python_script} ", "squpdate ${SLURM_JOBID} -r"]))
 
     failed = False
 
