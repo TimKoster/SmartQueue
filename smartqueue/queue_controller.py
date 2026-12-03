@@ -375,23 +375,26 @@ def update_everything():
     check_queue_and_submit_jobs()
 
 # Add to our queue
-def add_to_external_queue(script_path:str, node_partition = "", display_name = None, cwd = None):
-    write_job_file(relative_queued_path, 
-        JobInfo(
-            input_path = script_path, 
-            node_partition = node_partition,
-            started_at = None,
-            our_path = None, #it's a headache to add here and it doesnt matter since we're gonna instantly write it there anyway
-            # what are the odds they overlap? I'll risk it
-            job_id = 'Q' + str(random.randint(0, 99999)),
-            # If no name is given, take the file name from the path
-            display_name = display_name if display_name is not None else script_path.split("/")[-1],
-            status = "queued",
-            cwd_override = cwd,
-        ))
+def add_to_external_queue(script_path:str, node_partition = "", display_name = None, cwd = None) -> JobInfo:
+    new_job = JobInfo(
+                input_path = script_path, 
+                node_partition = node_partition,
+                started_at = None,
+                our_path = None, #it's a headache to add here and it doesnt matter since we're gonna instantly write it there anyway
+                # what are the odds they overlap? I'll risk it
+                job_id = 'Q' + str(random.randint(0, 99999)),
+                # If no name is given, take the file name from the path
+                display_name = display_name if display_name is not None else script_path.split("/")[-1],
+                status = "queued",
+                cwd_override = cwd,
+            )
+    write_job_file(relative_queued_path, new_job)
+
+    return new_job
 
 # Check how many jobs are running, and find a job from the queue (if any) that is allowed to run
-def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = None):
+def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = None) -> bool:
+    jobs_were_submitted = False
     current_running_count = get_current_running_count(count_completing = not called_from_job)
     available_runners = max_runners - current_running_count
 
@@ -458,7 +461,11 @@ def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = N
         if(available_runners <= 0):
                 break
         submit_queued_job(job)
+        jobs_were_submitted = True
         available_runners -= 1
+
+    return jobs_were_submitted
+
     
 # The job finished, so gather the results and move it to the finished folder
 def finish_job(job:JobInfo, check_for_updates = True, called_from_job = False):
@@ -495,11 +502,12 @@ def sqbatch(arguments):
         print("Usage: sqbatch <script_path> [node_partition A/B/C/etc...] [display_name] [cwd]")
         print("Affixing a '-' after a node partition means the job may ONLY run on that partition, and never any other. So an 'A-' job will only ever run in an 'A' slot")
         return
-    
-    # script path, node partition, display name (optional)
-    add_to_external_queue(arguments[0], arguments[1] if len(arguments) > 1 else "NONE", arguments[2] if len(arguments) > 2 else None, arguments[3] if len(arguments) > 3 else None)
 
-    check_queue_and_submit_jobs()
+    # script path, node partition, display name (optional)
+    new_job = add_to_external_queue(arguments[0], arguments[1] if len(arguments) > 1 else "NONE", arguments[2] if len(arguments) > 2 else None, arguments[3] if len(arguments) > 3 else None)
+
+    if(check_queue_and_submit_jobs() == False):
+       print("Queued job with ID", new_job.job_id)
 
 def sqconfig(arguments):
     if len(arguments) < 1:
