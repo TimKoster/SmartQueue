@@ -412,6 +412,12 @@ def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = N
 
     jobs_to_submit = list()
 
+    # TODO: Make these objects. Code below this line is borderline insane
+    # Something like this?
+    # class PartitionConfig 
+    ## class Partition (partition, exclusive, allow_job(job.partition)) 
+    # class JobPartition(partition, exclusive)
+
     # Remove config slots if they are already used by jobs, they are occupied!!
     for running_job in running_jobs:
         # A job that's finishing needs to NOT mark its config node as occupied, so we make an exception here 
@@ -465,7 +471,6 @@ def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = N
         available_runners -= 1
 
     return jobs_were_submitted
-
     
 # The job finished, so gather the results and move it to the finished folder
 def finish_job(job:JobInfo, check_for_updates = True, called_from_job = False):
@@ -515,7 +520,7 @@ def sqconfig(arguments):
             print("Current runner config:")
             print(config_file.read())
     elif arguments[0] == "-h":
-        print("Usage: sqconfig <A/B-/ALL/...> [A/B-/ALL/...] ...")
+        print("Usage: sqconfig <A/B+/ALL/...> [A/B+/ALL/...] ...")
         print("Updates the SmartQueue runner config")
         print("The order in the sqconfig is also the order by which jobs are pulled from the queue")
         print("Adding a '+' after the partition ('A+') will grab any job if there are no jobs for the 'A' partition,",  
