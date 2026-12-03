@@ -8,8 +8,9 @@ A smarter clientside queueing system for the [Slurm Workload Manager](https://sl
 
 Partitions:
 
-- Controls which jobs are allowed to run. By default, every 'open slot' is set to ALL.
-- You can change this with the 'sqconfig' command, for example: 'sq A A B'. This will reserve two nodes for jobs with the partition 'A' and one with the partition 'B'. The other 5 runners can pick any job from the queue, you do not need to specify 'ALL'. Note that 'A' jobs can also run in 'ALL' partitions if they 'A' runners are full and it happens to be next. If there are no 'A' or 'B' jobs, those three runners will remain empty.
+- For dealing with limited runners per users, letting you decide which jobs are allowed to run without micro-managing the queue.
+- By default, the script assumes 8 available runners and assigns each a partition. You can change the runner count in the script configuration. 
+- You can change the partitions with the 'sqconfig' command, for example: 'sqconfig A A B'. This will reserve two runners for jobs with the partition 'A' and one with the partition 'B'. The other 5 runners can pick any job from the queue, you do not need to specify 'ALL'. Note that 'A' jobs can also run in 'ALL' partitions if the 'A' runners are full and it happens to be next. If there are no 'A' or 'B' jobs, those three runners will remain empty.
 - Partitions affixed with a '+' will allow in any job if there are no jobs available from that specific partition. Essentially lets you priotize certain jobs without holding back your queue.
 - Jobs with a partition affixed with '-' can only run in their exact partition slots. So a job with 'A-' can ONLY run in an 'A' slot, and nowhere else. 
 
