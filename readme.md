@@ -3,7 +3,7 @@
 A smarter clientside queueing system for the [Slurm Workload Manager](https://slurm.schedmd.com/overview.html).
 
 1. Tracks the state and progress of all jobs, including finished jobs, so you never have to track them manually again.
-2. Allows for partitioning of jobs, giving complete control over the queue when dealing with limited SLURM runners.
+2. Implements an internal queue which allows for partitioning of jobs, giving complete control over the queue when dealing with limited SLURM runners.
 3. Automatically (and optionally) gathers relevant results using [TCMU](https://github.com/TheoChem-VU/TCMU). Only applies to [Amsterdam Modeling Suite](https://www.scm.com/amsterdam-modeling-suite/) jobs for now. 
 
 Partitions:
