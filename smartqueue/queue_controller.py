@@ -414,7 +414,8 @@ def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = N
         # A job that's finishing needs to NOT mark its config node as occupied, so we make an exception here 
         if (running_job.node_partition in node_config) and ((calling_job is None) or (str(running_job.node_partition) != str(calling_job.job_id))):
             node_config.remove(running_job.node_partition)
-        elif "ALL" in node_config:
+        # So if the job has no more associates slots, and there's an available ALL slot (and we're allowed to run on it), take out an ALL slot
+        elif "ALL" in node_config and running_job.node_partition[-1] != '-':
             node_config.remove("ALL")
     
     # Loop through partitions first so that the config order is also the priority
@@ -422,14 +423,15 @@ def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = N
     for partition in node_config:
         job_to_remove = None
         for queued_job in queued_jobs:
-            # Partitions can also look like 'B-', in which case we check for B partition jobs
-            # So also check if the same partition matches with a '-' job
-            if queued_job.node_partition == partition or (queued_job.node_partition + '-') == partition:
+            # Config partitions can also look like 'B+', in which case we check for B partition jobs
+            # So also check if the same partition matches with a '+' job
+            # The job partition can also look something like 'C-', so make sure we match for that too
+            if (queued_job.node_partition == partition) or ((queued_job.node_partition + '+') == partition) or (queued_job.node_partition == (partition + '-')):
                 jobs_to_submit.append(queued_job)
                 job_to_remove = queued_job
                 used_partitions.append(partition)
                 break
-            elif partition == "ALL":
+            elif partition == "ALL" and queued_job.node_partition[-1] != '-':
                 jobs_to_submit.append(queued_job)
                 job_to_remove = queued_job
                 used_partitions.append("ALL")
@@ -437,11 +439,15 @@ def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = N
         if job_to_remove is not None:
             queued_jobs.remove(job_to_remove)
     
-    # Job paritions that end in '-' will pull an ALL job if there are no more jobs for that partition.
+    # Job paritions that end in '+' will pull an ALL job if there are no more jobs for that partition.
     for leftover_partition in list(set(node_config) - set(used_partitions)):
         job_to_remove = None
-        if leftover_partition[-1] == '-':
+        if leftover_partition[-1] == '+':
             for queued_job in queued_jobs:
+                # '-' must only run in their specific slot, not ALL slots or A+ etc slots
+                if queued_job.node_partition[-1] == '-':
+                    continue
+
                 jobs_to_submit.append(queued_job)
                 job_to_remove = queued_job
                 break
@@ -487,6 +493,7 @@ def run_command(command:str, arguments:list[str]):
 def sqbatch(arguments):
     if len(arguments) < 1 or arguments[0] == "-h":
         print("Usage: sqbatch <script_path> [node_partition A/B/C/etc...] [display_name] [cwd]")
+        print("Affixing a '-' after a node partition means the job may ONLY run on that partition, and never any other. So an 'A-' job will only ever run in an 'A' slot")
         return
     
     # script path, node partition, display name (optional)
@@ -501,9 +508,11 @@ def sqconfig(arguments):
             print(config_file.read())
     elif arguments[0] == "-h":
         print("Usage: sqconfig <A/B-/ALL/...> [A/B-/ALL/...] ...")
-        print("Updates the external queue runner config")
+        print("Updates the SmartQueue runner config")
         print("The order in the sqconfig is also the order by which jobs are pulled from the queue")
-        print("Adding a '-' after the partition ('A-') will grab an 'ALL' job if there are no jobs for the 'A' partition.")
+        print("Adding a '+' after the partition ('A+') will grab any job if there are no jobs for the 'A' partition,",  
+            "allowing you to prioritize jobs without potentially holding back the queue")
+        print("Jobs who have a '-' after their partition will ONLY run their exact partition (so a 'B-' job will only run on 'B' slots, not 'ALL' or 'A+')")
         print("Accepts partition string for:", max_runners, "runners")
     else:
         with open(relative_node_config_path, "w") as config_file:
