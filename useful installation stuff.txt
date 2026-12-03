@@ -1,4 +1,10 @@
+(Make sure you can access python3.11 from your installation. If not, try module spider Python for example)
+
 python3.11 -m venv smartqueue/venv
 source smartqueue/venv/bin/activate 
 pip install -r smartqueue/requirements.txt
 deactivate
+
+Add the bashrc.txt contents to your .bashrc
+Add the .bash_completion.d to your root folder so autocomplete works
+Optionally, add the vscode tasks for easier sqbatching
