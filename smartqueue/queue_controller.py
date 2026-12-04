@@ -25,6 +25,7 @@ wildcard_key = "ALL"
 
 # Degree by which our freedom is supressed 
 # Maybe shouldn't be hardcoded? I also dont wanna overcomplicate things with ANOTHER config file
+# We can also actually ask slurm what the value is, but then I either call it everytime or I make ANOTHER config and bla bla bla
 max_runners = 8
 
 # Holds all the job info we need. Is written to .job files and read from .job files
@@ -403,7 +404,7 @@ def check_queue_and_submit_jobs(called_from_job = False, calling_job:JobInfo = N
         available_runners += 1
 
     if available_runners <= 0:
-        return
+        return jobs_were_submitted
     
     running_jobs = get_job_objects(relative_running_path)
     queued_jobs = get_job_objects(relative_queued_path)
@@ -506,6 +507,10 @@ def sqbatch(arguments):
     if len(arguments) < 1 or arguments[0] == "-h":
         print("Usage: sqbatch <script_path> [node_partition A/B/C/etc...] [display_name] [cwd]")
         print("Affixing a '-' after a node partition means the job may ONLY run on that partition, and never any other. So an 'A-' job will only ever run in an 'A' slot")
+        return
+
+    if Path.exists(Path(arguments[0])) == False:
+        print("ERROR: Path does not exist")
         return
 
     # script path, node partition, display name (optional)
